@@ -13,3 +13,6 @@ Existing public business photos and logo from sipifallsadventure.com, resized an
 
 ## Text revision
 Full corrected English copy is under `content/` and rendered by `python3 build.py`. The original homepage's company, landscape, activities and cultural story are retained under Our story; the former About page was an unfilled template. Individual activity pages and accommodation retain descriptions, durations, itineraries and reference rates. The demo flags unclear facts, historic offers, uncertain figures and safety-dependent access for Francis to verify before launch; no confirmation of current prices or safety conditions is implied.
+
+## SEO and zipline preview revision
+Activity-specific search titles and descriptions, visible direct-enquiry buttons, and an English travel guide have been added without shortening the corrected original activity text. The new zipline page uses an explicitly labelled Sipi landscape until Francis supplies authentic activity photos, exact location, operator arrangements, eligibility, duration and confirmed rates. The travel guide suggests itineraries, not confirmed packages. Keep all preview pages noindex; retain original URLs at production launch.
