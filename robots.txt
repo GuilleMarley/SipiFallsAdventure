@@ -1,0 +1,3 @@
+# Preview: pages contain noindex. Do not block crawling of those directives.
+User-agent: *
+Allow: /
