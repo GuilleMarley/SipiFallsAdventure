@@ -36,9 +36,39 @@ def card(p,t):
  return f'<article class="card"><a href="{link(p,s)}" aria-label="{E(title)}">{img(p,s,title+" near Mount Elgon, Uganda")}</a><div class="body"><span class="tag">{E(tag)}</span><h3><a href="{link(p,s)}">{E(title)}</a></h3><p>{E(short)}</p><a class="read" href="{link(p,s)}">Explore experience →</a></div></article>'
 def faqs(qs):
  return '<div class="faq">'+''.join(f'<details><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q,a in qs)+'</div>'
+def fullcopy(slug):
+    f=ROOT/'content'/(slug+'.txt')
+    if not f.exists():return ''
+    result=[];toc=[];listing=False;n=0
+    for ln in f.read_text().splitlines():
+        if not ln.strip():continue
+        if ln.startswith('- '):
+            if not listing:result.append('<ul>');listing=True
+            result.append('<li>'+E(ln[2:])+'</li>');continue
+        if listing:result.append('</ul>');listing=False
+        if ln.startswith('##'):
+            marker,title=ln.split(' ',1);level=len(marker);n+=1
+            id='story-section-'+str(n)
+            result.append(f'<h{level} id="{id}">{E(title)}</h{level}>')
+            if level==2:toc.append((id,title))
+        else:result.append('<p>'+E(ln)+'</p>')
+    if listing:result.append('</ul>')
+    if len(toc)>3:
+        result.insert(0,'<nav class="storytoc" aria-label="On this page"><strong>On this page</strong><ul>'+''.join(f'<li><a href="#{i}">{E(t)}</a></li>' for i,t in toc)+'</ul></nav>')
+    return '<div class="original-copy">'+''.join(result)+'</div>'
 def write(slug,title,desc,body,pick='hero'):
+ p='../' if slug else './'
+ corrected=fullcopy(slug)
+ if corrected:
+  if slug=='about-us':
+   body=inner(p,'Our local team','Sipi-born guides with a passion for the landscape and community.','sipi-detail')+'<section><div class="wrap story"><article>'+corrected+'</article><aside class="aside"><span class="eyebrow">Book direct</span><h3>Talk to the local team</h3><p>Discover Sipi with local guides.</p>'+button(link(p,'contact'),'Contact our team')+'</aside></div></section>'+cta(p)
+  else:
+   import re
+   tour=by.get(slug)
+   more=('<h2>Frequently asked questions</h2>'+faqs([(tour[6],tour[7]),('How do I book this activity?','Send the local team a WhatsApp or email enquiry. Your booking is confirmed only when they reply and agree the details.')])) if tour else ''
+   body=re.sub(r'<article>.*?</article>',lambda _: '<article>'+corrected+more+'</article>',body,count=1,flags=re.S)
  p='../' if slug else './'; url=ORIGIN+(slug+'/' if slug else '')
- org={'@context':'https://schema.org','@type':'TravelAgency','name':'Sipi Falls Adventure','url':ORIGIN,'telephone':'+256752335809','email':EMAIL,'founder':{'@type':'Person','name':'Musoro Francis'},'foundingDate':'2016','address':{'@type':'PostalAddress','addressLocality':'Sipi, Kapchorwa','addressCountry':'UG'},'areaServed':{'@type':'Place','name':'Sipi Falls and Mount Elgon, Uganda'}}
+ org={'@context':'https://schema.org','@type':'TravelAgency','name':'Sipi Falls Adventure','url':ORIGIN,'telephone':'+256752335809','email':EMAIL,'founder':{'@type':'Person','name':'Musoro Francis'},'foundingDate':'2016','address':{'@type':'PostalAddress','addressLocality':'Sipi, Kapchorwa','addressCountry':'UG'},'areaServed':{'@type':'Place','name':'Sipi Falls and Mount Elgon, Uganda'},'hasMap':'https://www.google.com/maps/search/?api=1&query=Sipifalls+Mt+elgon%2C+Sipi%2C+Uganda&query_place_id=ChIJ84XY66SbeBcR4SxEK28GlsY'}
  page={'@context':'https://schema.org','@type':'WebPage','name':title,'description':desc,'url':url,'inLanguage':'en','about':{'@type':'Organization','name':'Sipi Falls Adventure'}}
  if slug:page['breadcrumb']={'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':'Home','item':ORIGIN},{'@type':'ListItem','position':2,'name':title.split(' | ')[0],'item':url}]}
  data=json.dumps([org,page],ensure_ascii=False)
@@ -65,5 +95,5 @@ body=inner(p,'Our local team','Sipi-born guides with a passion for the landscape
 write('about-us','About our local guides | Sipi Falls Adventure Uganda','Meet Sipi Falls Adventure, a local guiding company founded by Musoro Francis in 2016 in the Sipi community.',body,'sipi-detail')
 body=inner(p,'Where to stay near Sipi Falls','Find your base for exploring the waterfalls and Mount Elgon.','sipi-falls-accommodations')+f'''<section><div class="wrap story"><article><span class="eyebrow">Accommodation guide</span><h2>Plan your stay in Sipi</h2><p>The area has lodges, cottages and camp accommodation. The original Sipi Falls Adventure guide mentions Sipi Heritage Lodge, Rafiki Lodge, Sipi Valley Resort, Sipi Falls Lodge, Lacam Lodge, Moses Campsite and Mise Cave Lodge.</p><p>These are separate accommodation providers. Check current availability, prices, location and amenities with the property or the local team before making a booking.</p><h3>Pair your stay with an adventure</h3><p>Discuss your arrival time and planned activities with the guides so they can suggest options near your meeting point.</p></article><aside class="aside"><h3>Need help planning?</h3><p>Contact the team about activity schedules and accommodation suggestions.</p>{button(wa('Hello! I am planning a stay near Sipi Falls. Can you advise on activities and accommodation?'),'Ask on WhatsApp ↗')}</aside></div></section>{cta(p)}'''
 write('sipi-falls-accommodations','Where to stay near Sipi Falls | Sipi Falls Adventure','Plan where to stay near Sipi Falls, Uganda. Local accommodation suggestions and activity planning.',body,'sipi-falls-accommodations')
-body=inner(p,'Plan your visit','Book direct with Sipi Falls Adventure in eastern Uganda.','hero')+f'''<section><div class="wrap"><div class="contactgrid"><div class="contactbox"><span>WhatsApp</span><h3><a href="{wa()}">{PHONE}</a></h3><p>Chat directly with the team.</p></div><div class="contactbox"><span>Call</span><h3><a href="tel:+256752335809">{PHONE}</a></h3><p>Open your phone dialler.</p></div><div class="contactbox"><span>Email</span><h3><a href="mailto:{EMAIL}">{EMAIL}</a></h3><p>Write to the team.</p></div></div></div></section><section class="alt"><div class="wrap story"><article><span class="eyebrow">Trip enquiry</span><h2>Tell us what you have in mind</h2><form class="booking" id="booking"><label>Experience<select name="activity"><option>Help me choose</option>{''.join('<option>'+E(t[1])+'</option>' for t in tours)}</select></label><div class="two"><label>Preferred date <input type="date" name="date"></label><label>Travellers <input type="number" min="1" max="99" value="2" name="people" required></label></div><label>Anything else? <textarea rows="4" name="note" placeholder="Tell us your plans or preferred route."></textarea></label><button class="btn" type="submit">Continue to WhatsApp ↗</button><small>Your details are not stored by this site. This button opens WhatsApp with a draft enquiry for you to review. It does not confirm a booking.</small></form><noscript><p>JavaScript is off. Please use the WhatsApp link or email above.</p></noscript></article><aside class="aside"><h3>Location</h3><p>Sipi Falls, Kapchorwa, Eastern Uganda.</p><p>Ask the team to confirm the exact meeting point before travelling.</p><a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Sipi+Falls+Kapchorwa+Uganda">View Sipi Falls on Maps ↗</a></aside></div></section>'''
+body=inner(p,'Plan your visit','Book direct with Sipi Falls Adventure in eastern Uganda.','hero')+f'''<section><div class="wrap"><div class="contactgrid"><div class="contactbox"><span>WhatsApp</span><h3><a href="{wa()}">{PHONE}</a></h3><p>Chat directly with the team.</p></div><div class="contactbox"><span>Call</span><h3><a href="tel:+256752335809">{PHONE}</a></h3><p>Open your phone dialler.</p></div><div class="contactbox"><span>Email</span><h3><a href="mailto:{EMAIL}">{EMAIL}</a></h3><p>Write to the team.</p></div></div></div></section><section class="alt"><div class="wrap story"><article><span class="eyebrow">Trip enquiry</span><h2>Tell us what you have in mind</h2><form class="booking" id="booking"><label>Experience<select name="activity"><option>Help me choose</option>{''.join('<option>'+E(t[1])+'</option>' for t in tours)}</select></label><div class="two"><label>Preferred date <input type="date" name="date"></label><label>Travellers <input type="number" min="1" max="99" value="2" name="people" required></label></div><label>Anything else? <textarea rows="4" name="note" placeholder="Tell us your plans or preferred route."></textarea></label><button class="btn" type="submit">Continue to WhatsApp ↗</button><small>Your details are not stored by this site. This button opens WhatsApp with a draft enquiry for you to review. It does not confirm a booking.</small></form><noscript><p>JavaScript is off. Please use the WhatsApp link or email above.</p></noscript></article><aside class="aside"><h3>Location</h3><p>Sipi Falls, Kapchorwa, Eastern Uganda.</p><p>Ask the team to confirm the exact meeting point before travelling.</p><a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Sipifalls+Mt+elgon%2C+Sipi%2C+Uganda&amp;query_place_id=ChIJ84XY66SbeBcR4SxEK28GlsY">Find us on Google Maps ↗</a></aside></div></section>'''
 write('contact','Contact & book Sipi Falls tours | Sipi Falls Adventure Uganda','Contact Sipi Falls Adventure directly by WhatsApp, telephone or email to enquire about tours in eastern Uganda.',body)
